@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SpesApp</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg:      #1e1e2e;
+  --card:    #313244;
+  --card2:   #292938;
+  --fg:      #cdd6f4;
+  --muted:   #a6adc8;
+  --dim:     #6c7086;
+  --border:  #45475a;
+  --green:   #a6e3a1;
+  --yellow:  #f9e2af;
+  --blue:    #89b4fa;
+  --red:     #f38ba8;
+  --orange:  #fab387;
+  --accent:  #cba6f7;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ── NAV ── */
+.nav {
+  display: flex;
+  background: var(--card2);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav button {
+  flex: 1;
+  padding: 12px 4px 10px;
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: color .2s;
+}
+.nav button .ico { font-size: 1.3rem; }
+.nav button.active { color: var(--blue); border-bottom: 2px solid var(--blue); }
+
+/* ── PAGINE ── */
+.page { display: none; flex: 1; overflow-y: auto; padding: 14px; }
+.page.active { display: block; }
+
+/* ── CARD ── */
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.card-hdr {
+  padding: 10px 14px 6px;
+  font-size: 0.7rem;
+  color: var(--dim);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* ── ROWS ── */
+.row {
+  display: flex;
+  align-items: center;
+  padding: 11px 14px;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+}
+.row:first-child { border-top: none; }
+.row label { flex: 1; font-size: 0.88rem; color: var(--muted); }
+
+/* ── INPUT ── */
+input[type=text], input[type=number], select {
+  background: var(--border);
+  border: none;
+  border-radius: 8px;
+  color: var(--fg);
+  font-size: 0.95rem;
+  padding: 7px 10px;
+  outline: none;
+  width: 100%;
+}
+input[type=text]:focus, input[type=number]:focus, select:focus {
+  box-shadow: 0 0 0 2px #89b4fa55;
+}
+select option { background: var(--card); }
+
+/* ── BOTTONI ── */
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.btn:active { opacity: .7; }
+.btn-blue   { background: var(--blue);   color: #1e1e2e; }
+.btn-green  { background: var(--green);  color: #1e1e2e; }
+.btn-red    { background: var(--red);    color: #1e1e2e; }
+.btn-dim    { background: var(--border); color: var(--fg); }
+.btn-full   { width: 100%; margin-top: 8px; }
+.btn-sm     { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+
+/* ── BUDGET BAR ── */
+.budget-wrap { padding: 14px; }
+.budget-nums {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.budget-total { font-size: 1.6rem; font-weight: 700; color: var(--fg); text-align: center; margin-bottom: 4px; }
+.budget-sub   { font-size: 0.85rem; color: var(--muted); text-align: center; margin-bottom: 12px; }
+.bar-bg { background: var(--border); border-radius: 999px; height: 10px; overflow: hidden; }
+.bar-fg { height: 100%; border-radius: 999px; transition: width .4s, background .4s; }
+
+/* ── LISTA PRODOTTI ── */
+.prod-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  gap: 10px;
+}
+.prod-item:first-child { border-top: none; }
+.prod-name  { flex: 1; font-size: 0.9rem; }
+.prod-price { font-size: 0.95rem; font-weight: 700; color: var(--yellow); min-width: 60px; text-align: right; }
+.prod-del   { background: none; border: none; color: var(--dim); font-size: 1.1rem; cursor: pointer; padding: 4px; }
+.prod-del:active { color: var(--red); }
+.prod-qty   { font-size: 0.75rem; color: var(--dim); }
+
+/* ── SCANNER ── */
+#scanner-wrap {
+  position: relative;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  margin-bottom: 12px;
+}
+#scanner-video { width: 100%; height: 100%; object-fit: cover; }
+.scan-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.scan-frame {
+  width: 65%;
+  aspect-ratio: 2.5/1;
+  border: 2px solid var(--blue);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.45);
+}
+.scan-line {
+  position: absolute;
+  width: 65%;
+  height: 2px;
+  background: var(--blue);
+  animation: scanline 2s ease-in-out infinite;
+  opacity: .8;
+}
+@keyframes scanline {
+  0%,100% { top: 27%; }
+  50%      { top: 73%; }
+}
+
+/* ── ARCHIVIO ── */
+.arch-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  gap: 8px;
+}
+.arch-item:first-child { border-top: none; }
+.arch-left  { flex: 1; min-width: 0; }
+.arch-name  { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arch-code  { font-size: 0.72rem; color: var(--dim); }
+.arch-right { text-align: right; }
+.arch-price { font-size: 0.95rem; font-weight: 700; color: var(--yellow); }
+.arch-store { font-size: 0.72rem; color: var(--dim); }
+
+/* ── CONFRONTO ── */
+.cmp-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+}
+.cmp-item:first-child { border-top: none; }
+.cmp-store  { font-size: 0.9rem; }
+.cmp-price  { font-size: 1rem; font-weight: 700; }
+.cmp-best   { color: var(--green); }
+.cmp-badge  { font-size: 0.65rem; background: var(--green); color: #1e1e2e; padding: 2px 7px; border-radius: 20px; font-weight: 700; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  padding: 9px 18px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  opacity: 0;
+  transition: opacity .3s, transform .3s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 999;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── MODAL ── */
+.modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 16px 32px;
+  width: 100%;
+  max-width: 480px;
+}
+.modal h3 { font-size: 1rem; margin-bottom: 14px; }
+.modal .field { margin-bottom: 10px; }
+.modal .field label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 14px; }
+.modal-btns .btn { flex: 1; }
+
+/* ── EMPTY ── */
+.empty { text-align: center; padding: 40px 20px; color: var(--dim); font-size: 0.9rem; }
+.empty .ico { font-size: 2.5rem; margin-bottom: 10px; }
+
+.chip {
+  display: inline-block;
+  background: var(--border);
+  border-radius: 20px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.chip.orto { background: #2a3d2a; color: var(--green); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="active" onclick="goPage('spesa')">
+    <span class="ico">🛒</span>Spesa
+  </button>
+  <button onclick="goPage('lista')">
+    <span class="ico">📋</span>Lista
+  </button>
+  <button onclick="goPage('scanner')">
+    <span class="ico">📷</span>Scansiona
+  </button>
+  <button onclick="goPage('archivio')">
+    <span class="ico">📦</span>Archivio
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════════════════ SPESA -->
+<div class="page active" id="page-spesa">
+
+  <div class="card">
+    <div class="budget-wrap">
+      <div class="budget-total" id="sp-totale">€ 0,00</div>
+      <div class="budget-sub" id="sp-residuo">Budget: imposta →</div>
+      <div class="bar-bg"><div class="bar-fg" id="sp-bar" style="width:0%;background:var(--green)"></div></div>
+      <div class="budget-nums">
+        <span>€ 0</span><span id="sp-budget-lbl">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label>Budget sessione</label>
+      <input type="number" id="sp-budget" placeholder="es. 50" min="0" step="1" style="width:90px"
+             oninput="aggiornaBar()">
+      <span style="color:var(--muted);font-size:.85rem">€</span>
+    </div>
+    <div class="row">
+      <label>Supermercato</label>
+      <select id="sp-store" style="max-width:160px" onchange="salvaStato()">
+        <option value="">— scegli —</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Lista prodotti aggiunti -->
+  <div class="card" id="sp-lista-wrap">
+    <div class="card-hdr">Prodotti aggiunti</div>
+    <div id="sp-lista">
+      <div class="empty"><div class="ico">🧺</div>Scansiona o aggiungi dalla lista</div>
+    </div>
+  </div>
+
+  <button class="btn btn-red btn-full" onclick="svuotaSpesa()">Svuota / nuova spesa</button>
+</div>
+
+<!-- ══════════════════════════════════════════════ LISTA -->
+<div class="page" id="page-lista">
+
+  <div class="card">
+    <div class="card-hdr">Stima preventiva</div>
+    <div class="row" style="justify-content:center">
+      <span style="font-size:1.5rem;font-weight:700;color:var(--yellow)" id="lista-totale">€ 0,00</span>
+    </div>
+    <div class="row">
+      <label>Supermercato confronto</label>
+      <select id="lista-store" style="max-width:160px" onchange="aggiornaLista()">
+        <option value="">— tutti —</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card" id="lista-wrap">
+    <div class="card-hdr">Prodotti in lista</div>
+    <div id="lista-items">
+      <div class="empty"><div class="ico">📋</div>Lista vuota — aggiungi dall'archivio</div>
+    </div>
+  </div>
+
+  <button class="btn btn-blue btn-full" onclick="openModalAggiungiLista()">+ Aggiungi prodotto</button>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCANNER -->
+<div class="page" id="page-scanner">
+
+  <div id="scanner-wrap">
+    <video id="scanner-video" autoplay playsinline muted></video>
+    <div class="scan-overlay">
+      <div class="scan-frame"></div>
+      <div class="scan-line"></div>
+    </div>
+  </div>
+
+  <div class="card" id="scan-result-card" style="display:none">
+    <div class="card-hdr">Prodotto rilevato</div>
+    <div class="row"><label>Codice</label><span id="scan-code" style="font-family:monospace;color:var(--blue)"></span></div>
+    <div class="row"><label>Tipo</label><span id="scan-type" class="chip"></span></div>
+    <div class="row"><label>Nome</label><input type="text" id="scan-name" placeholder="nome prodotto"></div>
+    <div class="row" id="scan-row-prezzo"><label>Prezzo</label>
+      <input type="number" id="scan-price" placeholder="0.00" min="0" step="0.01" style="width:90px">
+      <span id="scan-unit" style="color:var(--muted);font-size:.85rem">€</span>
+    </div>
+    <div class="row" id="scan-row-peso" style="display:none"><label>Peso</label>
+      <span id="scan-peso" style="font-weight:700;color:var(--green)"></span>
+    </div>
+    <div class="row"><label>Supermercato</label>
+      <select id="scan-store" style="max-width:160px"></select>
+    </div>
+    <div style="padding:0 14px 14px;display:flex;gap:8px">
+      <button class="btn btn-green" style="flex:1" onclick="confermaScan()">✓ Aggiungi alla spesa</button>
+      <button class="btn btn-dim" style="flex:1" onclick="solvoMemorizza()">💾 Solo memorizza</button>
+    </div>
+  </div>
+
+  <div class="card" id="scan-manual-card">
+    <div class="card-hdr">Aggiunta manuale</div>
+    <div class="row"><label>Nome</label><input type="text" id="man-name" placeholder="nome prodotto"></div>
+    <div class="row"><label>Prezzo</label>
+      <input type="number" id="man-price" placeholder="0.00" min="0" step="0.01" style="width:90px">
+      <span style="color:var(--muted);font-size:.85rem">€</span>
+    </div>
+    <div class="row"><label>Supermercato</label>
+      <select id="man-store" style="max-width:160px"></select>
+    </div>
+    <div style="padding:0 14px 14px">
+      <button class="btn btn-blue btn-full" onclick="aggiungiManuale()">+ Aggiungi</button>
+    </div>
+  </div>
+
+  <!-- Nuovo supermercato -->
+  <div class="card">
+    <div class="card-hdr">Supermercati</div>
+    <div class="row">
+      <input type="text" id="new-store" placeholder="Nome supermercato" style="flex:1">
+      <button class="btn btn-blue btn-sm" onclick="aggiungiStore()">+</button>
+    </div>
+    <div id="store-list" style="padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ ARCHIVIO -->
+<div class="page" id="page-archivio">
+
+  <div class="card">
+    <div class="row">
+      <input type="text" id="arch-search" placeholder="🔍  cerca prodotto..." oninput="renderArchivio()">
+    </div>
+  </div>
+
+  <div class="card" id="arch-wrap">
+    <div id="arch-list">
+      <div class="empty"><div class="ico">📦</div>Nessun prodotto memorizzato</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL aggiunta a lista ══ -->
+<div class="modal-bg" id="modal-lista">
+  <div class="modal">
+    <h3>Aggiungi alla lista</h3>
+    <div class="field">
+      <label>Cerca prodotto in archivio</label>
+      <input type="text" id="modal-search" placeholder="digita nome..." oninput="renderModalSearch()">
+    </div>
+    <div id="modal-results" style="max-height:200px;overflow-y:auto;margin-bottom:8px"></div>
+    <div class="field">
+      <label>Quantità</label>
+      <input type="number" id="modal-qty" value="1" min="1" step="1">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-dim" onclick="closeModal('modal-lista')">Annulla</button>
+      <button class="btn btn-blue" onclick="confermAggiungiLista()">Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL dettaglio archivio ══ -->
+<div class="modal-bg" id="modal-arch">
+  <div class="modal">
+    <h3 id="modal-arch-nome">—</h3>
+    <div style="margin-bottom:10px">
+      <span class="chip" id="modal-arch-code" style="font-family:monospace"></span>
+    </div>
+    <div id="modal-arch-prezzi"></div>
+    <div class="modal-btns">
+      <button class="btn btn-red" onclick="eliminaProdotto()">Elimina</button>
+      <button class="btn btn-dim" onclick="closeModal('modal-arch')">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  DB (localStorage)
+// ══════════════════════════════════════════════════════════════
+const KEY_PROD   = 'spesapp_prodotti';
+const KEY_STORES = 'spesapp_stores';
+const KEY_SPESA  = 'spesapp_spesa';
+const KEY_LISTA  = 'spesapp_lista';
+
+function load(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch { return def; } }
+function save(k, v)   { localStorage.setItem(k, JSON.stringify(v)); }
+
+let prodotti = load(KEY_PROD,   {});   // { barcode: { nome, tipo, prezzi:{store:€}, pesoKg } }
+let stores   = load(KEY_STORES, ['Esselunga','Conad','Lidl','Eurospin']);
+let spesa    = load(KEY_SPESA,  []);   // [{ nome, prezzo, barcode, orto }]
+let lista    = load(KEY_LISTA,  []);   // [{ barcode, nome, qty }]
+
+let modalListaSel = null;
+let archDettaglio = null;
+let scannerStream = null;
+let scannerActive = false;
+let barcodeDetector = null;
+
+// ══════════════════════════════════════════════════════════════
+//  NAVIGAZIONE
+// ══════════════════════════════════════════════════════════════
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav button')[['spesa','lista','scanner','archivio'].indexOf(id)].classList.add('active');
+
+  if (id === 'scanner') avviaScanner();
+  else fermaScanner();
+
+  if (id === 'spesa')    renderSpesa();
+  if (id === 'lista')    aggiornaLista();
+  if (id === 'archivio') renderArchivio();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  STORES
+// ══════════════════════════════════════════════════════════════
+function renderStores() {
+  const selects = ['sp-store','lista-store','scan-store','man-store'];
+  selects.forEach(sid => {
+    const el = document.getElementById(sid);
+    if (!el) return;
+    const cur = el.value;
+    const extraOpt = sid === 'lista-store' ? '<option value="">— tutti —</option>' : '<option value="">— scegli —</option>';
+    el.innerHTML = extraOpt + stores.map(s => `<option value="${s}">${s}</option>`).join('');
+    if (cur) el.value = cur;
+  });
+  const sl = document.getElementById('store-list');
+  sl.innerHTML = stores.map(s =>
+    `<span class="chip" style="cursor:pointer" onclick="rimuoviStore('${s}')">${s} ✕</span>`
+  ).join('');
+}
+
+function aggiungiStore() {
+  const v = document.getElementById('new-store').value.trim();
+  if (!v || stores.includes(v)) return;
+  stores.push(v);
+  save(KEY_STORES, stores);
+  document.getElementById('new-store').value = '';
+  renderStores();
+  toast('Supermercato aggiunto');
+}
+
+function rimuoviStore(s) {
+  stores = stores.filter(x => x !== s);
+  save(KEY_STORES, stores);
+  renderStores();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SPESA
+// ══════════════════════════════════════════════════════════════
+function renderSpesa() {
+  const el = document.getElementById('sp-lista');
+  if (!spesa.length) {
+    el.innerHTML = '<div class="empty"><div class="ico">🧺</div>Scansiona o aggiungi dalla lista</div>';
+  } else {
+    el.innerHTML = spesa.map((p, i) => `
+      <div class="prod-item">
+        <div style="flex:1;min-width:0">
+          <div class="prod-name">${p.nome}</div>
+          <div class="prod-qty">${p.orto ? '🌿 ortofrutta' : (p.store || '')}</div>
+        </div>
+        <div class="prod-price">${fmt(p.prezzo)}</div>
+        <button class="prod-del" onclick="rimuoviDaSpesa(${i})">✕</button>
+      </div>`).join('');
+  }
+  aggiornaBar();
+}
+
+function aggiornaBar() {
+  const totale = spesa.reduce((s, p) => s + p.prezzo, 0);
+  const budget = parseFloat(document.getElementById('sp-budget').value) || 0;
+  document.getElementById('sp-totale').textContent = fmt(totale);
+  const bar = document.getElementById('sp-bar');
+  if (budget > 0) {
+    const pct = Math.min(totale / budget * 100, 100);
+    bar.style.width = pct + '%';
+    bar.style.background = pct < 70 ? 'var(--green)' : pct < 90 ? 'var(--yellow)' : 'var(--red)';
+    const residuo = budget - totale;
+    document.getElementById('sp-residuo').textContent =
+      residuo >= 0 ? `Residuo: ${fmt(residuo)}` : `Sforato di ${fmt(-residuo)}`;
+    document.getElementById('sp-budget-lbl').textContent = fmt(budget);
+  } else {
+    bar.style.width = '0%';
+    document.getElementById('sp-residuo').textContent = 'Budget: imposta →';
+    document.getElementById('sp-budget-lbl').textContent = '—';
+  }
+  salvaStato();
+}
+
+function rimuoviDaSpesa(i) {
+  spesa.splice(i, 1);
+  save(KEY_SPESA, spesa);
+  renderSpesa();
+}
+
+function svuotaSpesa() {
+  if (!spesa.length) return;
+  if (!confirm('Svuotare la spesa corrente?')) return;
+  spesa = [];
+  save(KEY_SPESA, spesa);
+  renderSpesa();
+}
+
+function aggiungiASpesa(nome, prezzo, barcode, orto, store) {
+  spesa.push({ nome, prezzo, barcode: barcode || '', orto: !!orto, store: store || '' });
+  save(KEY_SPESA, spesa);
+  renderSpesa();
+  toast(`${nome} — ${fmt(prezzo)}`);
+}
+
+function salvaStato() {
+  save(KEY_SPESA, spesa);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LISTA PREVENTIVA
+// ══════════════════════════════════════════════════════════════
+function aggiornaLista() {
+  const store = document.getElementById('lista-store').value;
+  const el = document.getElementById('lista-items');
+  if (!lista.length) {
+    el.innerHTML = '<div class="empty"><div class="ico">📋</div>Lista vuota</div>';
+    document.getElementById('lista-totale').textContent = '€ 0,00';
+    return;
+  }
+  let tot = 0;
+  el.innerHTML = lista.map((item, i) => {
+    const p = prodotti[item.barcode] || {};
+    const prezzi = p.prezzi || {};
+    const prezzo = store ? (prezzi[store] || null) : migliorPrezzo(prezzi);
+    const pTot = prezzo ? prezzo * item.qty : null;
+    if (pTot) tot += pTot;
+    return `
+      <div class="prod-item">
+        <div style="flex:1;min-width:0">
+          <div class="prod-name">${item.nome}</div>
+          <div class="prod-qty">× ${item.qty}${store && !prezzi[store] ? ' — prezzo non disponibile' : ''}</div>
+        </div>
+        <div class="prod-price">${pTot !== null ? fmt(pTot) : '—'}</div>
+        <button class="prod-del" onclick="rimuoviDaLista(${i})">✕</button>
+      </div>`;
+  }).join('');
+  document.getElementById('lista-totale').textContent = fmt(tot);
+}
+
+function migliorPrezzo(prezzi) {
+  const vals = Object.values(prezzi);
+  return vals.length ? Math.min(...vals) : null;
+}
+
+function rimuoviDaLista(i) {
+  lista.splice(i, 1);
+  save(KEY_LISTA, lista);
+  aggiornaLista();
+}
+
+function openModalAggiungiLista() {
+  modalListaSel = null;
+  document.getElementById('modal-search').value = '';
+  document.getElementById('modal-qty').value = 1;
+  renderModalSearch();
+  document.getElementById('modal-lista').classList.add('open');
+}
+
+function renderModalSearch() {
+  const q = document.getElementById('modal-search').value.toLowerCase();
+  const el = document.getElementById('modal-results');
+  const matches = Object.entries(prodotti)
+    .filter(([, p]) => p.nome.toLowerCase().includes(q))
+    .slice(0, 8);
+  if (!matches.length) {
+    el.innerHTML = '<div style="color:var(--dim);font-size:.85rem;padding:8px">Nessun prodotto trovato</div>';
+    return;
+  }
+  el.innerHTML = matches.map(([bc, p]) => {
+    const best = migliorPrezzo(p.prezzi || {});
+    return `<div class="prod-item" style="cursor:pointer;border-radius:8px" onclick="selezionaProdLista('${bc}')"
+              id="mr-${bc}">
+      <div style="flex:1"><div class="prod-name">${p.nome}</div></div>
+      <div class="prod-price">${best !== null ? fmt(best) : '—'}</div>
+    </div>`;
+  }).join('');
+}
+
+function selezionaProdLista(bc) {
+  modalListaSel = bc;
+  document.querySelectorAll('#modal-results .prod-item').forEach(el => el.style.background = '');
+  const el = document.getElementById('mr-' + bc);
+  if (el) el.style.background = 'var(--border)';
+}
+
+function confermAggiungiLista() {
+  if (!modalListaSel) { toast('Seleziona un prodotto'); return; }
+  const p = prodotti[modalListaSel];
+  const qty = parseInt(document.getElementById('modal-qty').value) || 1;
+  lista.push({ barcode: modalListaSel, nome: p.nome, qty });
+  save(KEY_LISTA, lista);
+  closeModal('modal-lista');
+  aggiornaLista();
+  toast(`${p.nome} aggiunto alla lista`);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SCANNER
+// ══════════════════════════════════════════════════════════════
+async function avviaScanner() {
+  if (scannerActive) return;
+  try {
+    scannerStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 } }
+    });
+    document.getElementById('scanner-video').srcObject = scannerStream;
+    scannerActive = true;
+
+    if ('BarcodeDetector' in window) {
+      barcodeDetector = new BarcodeDetector({ formats: ['ean_13','ean_8','code_128','qr_code'] });
+      scanLoop();
+    } else {
+      toast('BarcodeDetector non supportato — inserisci manualmente');
+    }
+  } catch (e) {
+    toast('Camera non accessibile');
+  }
+}
+
+function fermaScanner() {
+  if (scannerStream) {
+    scannerStream.getTracks().forEach(t => t.stop());
+    scannerStream = null;
+  }
+  scannerActive = false;
+}
+
+let lastCode = '';
+let lastCodeTime = 0;
+
+async function scanLoop() {
+  if (!scannerActive) return;
+  const video = document.getElementById('scanner-video');
+  if (video.readyState === video.HAVE_ENOUGH_DATA && barcodeDetector) {
+    try {
+      const codes = await barcodeDetector.detect(video);
+      if (codes.length) {
+        const code = codes[0].rawValue;
+        const now = Date.now();
+        if (code !== lastCode || now - lastCodeTime > 3000) {
+          lastCode = code;
+          lastCodeTime = now;
+          gestisciBarcode(code);
+        }
+      }
+    } catch {}
+  }
+  if (scannerActive) requestAnimationFrame(scanLoop);
+}
+
+function gestisciBarcode(code) {
+  document.getElementById('scan-result-card').style.display = 'block';
+  document.getElementById('scan-code').textContent = code;
+
+  // EAN ortofrutta: inizia per 2, 13 cifre
+  const isOrto = /^2\d{12}$/.test(code);
+
+  if (isOrto) {
+    // Struttura: 2 + PLU(5) + prezzo(5) + check
+    // Prezzo nelle cifre 8-12 (in centesimi)
+    const prezzoCent = parseInt(code.substring(7, 12));
+    const prezzo = prezzoCent / 100;
+    const plu = code.substring(1, 6);
+
+    document.getElementById('scan-type').textContent = '🌿 Ortofrutta';
+    document.getElementById('scan-type').className = 'chip orto';
+    document.getElementById('scan-row-prezzo').style.display = 'none';
+    document.getElementById('scan-row-peso').style.display = 'flex';
+    document.getElementById('scan-peso').textContent = fmt(prezzo) + ' (prezzo dalla bilancia)';
+
+    // Cerca PLU in archivio
+    const trovato = Object.entries(prodotti).find(([bc]) => bc.startsWith('2' + plu));
+    document.getElementById('scan-name').value = trovato ? trovato[1].nome : '';
+    document.getElementById('scan-price').value = prezzo.toFixed(2);
+
+  } else {
+    document.getElementById('scan-type').textContent = 'Prodotto confezionato';
+    document.getElementById('scan-type').className = 'chip';
+    document.getElementById('scan-row-prezzo').style.display = 'flex';
+    document.getElementById('scan-row-peso').style.display = 'none';
+
+    // Cerca in archivio
+    if (prodotti[code]) {
+      const p = prodotti[code];
+      document.getElementById('scan-name').value = p.nome;
+      const store = document.getElementById('sp-store').value;
+      const prezzo = store && p.prezzi[store] ? p.prezzi[store] : migliorPrezzo(p.prezzi || {});
+      document.getElementById('scan-price').value = prezzo ? prezzo.toFixed(2) : '';
+
+      // mostra confronto prezzi se ci sono più store
+      const nStore = Object.keys(p.prezzi || {}).length;
+      if (nStore > 1) toast('📊 ' + nStore + ' prezzi disponibili — vedi archivio');
+    } else {
+      document.getElementById('scan-name').value = '';
+      document.getElementById('scan-price').value = '';
+    }
+  }
+}
+
+function confermaScan() {
+  const code  = document.getElementById('scan-code').textContent;
+  const nome  = document.getElementById('scan-name').value.trim() || 'Prodotto';
+  const prezzo = parseFloat(document.getElementById('scan-price').value);
+  const store  = document.getElementById('scan-store').value;
+  const isOrto = /^2\d{12}$/.test(code);
+
+  if (isNaN(prezzo) || prezzo < 0) { toast('Inserisci il prezzo'); return; }
+
+  // Memorizza
+  memorizzaProdotto(code, nome, prezzo, store, isOrto);
+  // Aggiungi alla spesa
+  aggiungiASpesa(nome, prezzo, code, isOrto, store);
+  document.getElementById('scan-result-card').style.display = 'none';
+  lastCode = '';
+}
+
+function solvoMemorizza() {
+  const code  = document.getElementById('scan-code').textContent;
+  const nome  = document.getElementById('scan-name').value.trim() || 'Prodotto';
+  const prezzo = parseFloat(document.getElementById('scan-price').value);
+  const store  = document.getElementById('scan-store').value;
+  const isOrto = /^2\d{12}$/.test(code);
+  if (nome && !isNaN(prezzo) && store) memorizzaProdotto(code, nome, prezzo, store, isOrto);
+  document.getElementById('scan-result-card').style.display = 'none';
+  lastCode = '';
+  toast('Memorizzato');
+}
+
+function memorizzaProdotto(code, nome, prezzo, store, isOrto) {
+  if (!prodotti[code]) prodotti[code] = { nome, tipo: isOrto ? 'orto' : 'conf', prezzi: {} };
+  prodotti[code].nome = nome;
+  if (store && prezzo > 0) prodotti[code].prezzi[store] = prezzo;
+  save(KEY_PROD, prodotti);
+}
+
+function aggiungiManuale() {
+  const nome   = document.getElementById('man-name').value.trim();
+  const prezzo = parseFloat(document.getElementById('man-price').value);
+  const store  = document.getElementById('man-store').value;
+  if (!nome) { toast('Inserisci il nome'); return; }
+  if (isNaN(prezzo)) { toast('Inserisci il prezzo'); return; }
+  aggiungiASpesa(nome, prezzo, '', false, store);
+  document.getElementById('man-name').value = '';
+  document.getElementById('man-price').value = '';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ARCHIVIO
+// ══════════════════════════════════════════════════════════════
+function renderArchivio() {
+  const q = (document.getElementById('arch-search').value || '').toLowerCase();
+  const el = document.getElementById('arch-list');
+  const entries = Object.entries(prodotti)
+    .filter(([, p]) => p.nome.toLowerCase().includes(q))
+    .sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+
+  if (!entries.length) {
+    el.innerHTML = '<div class="empty"><div class="ico">📦</div>Nessun prodotto trovato</div>';
+    return;
+  }
+
+  el.innerHTML = entries.map(([bc, p]) => {
+    const best = migliorPrezzo(p.prezzi || {});
+    const bestStore = best !== null
+      ? Object.entries(p.prezzi).find(([, v]) => v === best)?.[0] : '';
+    return `<div class="arch-item" onclick="openArchDettaglio('${bc}')" style="cursor:pointer">
+      <div class="arch-left">
+        <div class="arch-name">${p.nome}</div>
+        <div class="arch-code">${bc} ${p.tipo==='orto'?'🌿':''}</div>
+      </div>
+      <div class="arch-right">
+        <div class="arch-price">${best !== null ? fmt(best) : '—'}</div>
+        <div class="arch-store">${bestStore}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openArchDettaglio(bc) {
+  archDettaglio = bc;
+  const p = prodotti[bc];
+  document.getElementById('modal-arch-nome').textContent = p.nome;
+  document.getElementById('modal-arch-code').textContent = bc;
+  const el = document.getElementById('modal-arch-prezzi');
+  const prezzi = p.prezzi || {};
+  if (!Object.keys(prezzi).length) {
+    el.innerHTML = '<div style="color:var(--dim);font-size:.85rem;padding:8px 0">Nessun prezzo memorizzato</div>';
+  } else {
+    const sorted = Object.entries(prezzi).sort((a, b) => a[1] - b[1]);
+    const best = sorted[0][1];
+    el.innerHTML = '<div style="margin-bottom:8px">' + sorted.map(([s, v], i) => `
+      <div class="cmp-item">
+        <span class="cmp-store">${s}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="cmp-price ${v === best ? 'cmp-best' : ''}">${fmt(v)}</span>
+          ${i === 0 ? '<span class="cmp-badge">migliore</span>' : ''}
+        </div>
+      </div>`).join('') + '</div>';
+  }
+  document.getElementById('modal-arch').classList.add('open');
+}
+
+function eliminaProdotto() {
+  if (!archDettaglio) return;
+  delete prodotti[archDettaglio];
+  save(KEY_PROD, prodotti);
+  closeModal('modal-arch');
+  renderArchivio();
+  toast('Prodotto eliminato');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════
+function fmt(v) {
+  return '€ ' + (v || 0).toFixed(2).replace('.', ',');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+renderStores();
+renderSpesa();
+renderArchivio();
+</script>
+</body>
+</html>
